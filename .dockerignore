@@ -1,0 +1,14 @@
+# Keep the Docker build context small and free of local data or secrets.
+.git
+**/.env
+**/*.db
+**/*.db-journal
+**/*.sqlite*
+**/__pycache__
+**/.pytest_cache
+backend/.venv
+backend/tests
+frontend/node_modules
+frontend/dist
+docs
+*.md

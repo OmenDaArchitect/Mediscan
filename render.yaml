@@ -1,0 +1,34 @@
+# Render Blueprint for MEDISCAN (not deployed yet).
+# One Docker web service, one instance, a persistent disk at /data for the SQLite history.
+# Render terminates HTTPS and forwards requests to the container's $PORT.
+# Field names follow Render's Blueprint spec; check them against render.com/docs/blueprint-spec
+# when creating the service (they could not be re-verified from the development environment).
+services:
+  - type: web
+    name: mediscan
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter            # persistent disks need a paid instance type
+    numInstances: 1          # SQLite + in-memory limits: exactly one instance
+    healthCheckPath: /api/system/ready
+    autoDeploy: false        # deploy manually after approval
+    disk:
+      name: mediscan-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: MEDISCAN_ENV
+        value: production
+      - key: MEDISCAN_DATABASE_URL
+        value: sqlite:////data/mediscan.db
+      - key: MEDISCAN_FRONTEND_DIST
+        value: /app/frontend/dist
+      - key: MEDISCAN_LOG_LEVEL
+        value: INFO
+      - key: MEDISCAN_API_DOCS
+        value: "false"
+      - key: MEDISCAN_HEALTH_RATE_LIMIT_PER_MINUTE
+        value: "20"
+      - key: MEDISCAN_HEALTH_MAX_CONCURRENT
+        value: "2"

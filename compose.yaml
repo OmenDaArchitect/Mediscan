@@ -1,0 +1,16 @@
+# Local production rehearsal: the same image and settings as the Render deployment.
+#   docker compose up --build     then open http://localhost:8000
+#   docker compose down           (history is kept in the named volume)
+#   docker compose down -v        (also deletes the history volume)
+services:
+  mediscan:
+    build: .
+    image: mediscan:local
+    ports:
+      - "8000:8000"
+    volumes:
+      - mediscan-data:/data
+    restart: unless-stopped
+
+volumes:
+  mediscan-data:
