@@ -1,13 +1,16 @@
 // Small display helpers shared by result and history views.
 import type { DataKind, Metric } from "../types/api";
 
-/** Human-readable metric value. Numbers keep up to `maxDecimals` decimals (trailing zeros removed). */
-export function formatValue(value: Metric["value"], maxDecimals = 3): string {
+/**
+ * Human-readable metric value. Numbers keep up to `significantFigures` significant figures
+ * (trailing zeros removed), so very small values such as 8.04e-5 are never shown as 0.
+ */
+export function formatValue(value: Metric["value"], significantFigures = 6): string {
   if (value === null) return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") {
     if (!Number.isFinite(value)) return "—";
-    return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(maxDecimals)));
+    return Number.isInteger(value) ? String(value) : String(Number(value.toPrecision(significantFigures)));
   }
   return value;
 }

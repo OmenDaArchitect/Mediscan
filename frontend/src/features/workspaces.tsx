@@ -3,7 +3,9 @@
 import type { ComponentType } from "react";
 import type { ModuleId } from "../types/api";
 import { ChemistryWorkspace } from "./chemistry/ChemistryWorkspace";
+import { LaboratoryWorkspace } from "./laboratory/LaboratoryWorkspace";
 
 export const MODULE_WORKSPACES: Partial<Record<ModuleId, ComponentType>> = {
   chemistry: ChemistryWorkspace,
+  laboratory: LaboratoryWorkspace,
 };

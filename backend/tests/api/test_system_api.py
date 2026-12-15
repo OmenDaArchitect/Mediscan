@@ -29,7 +29,7 @@ def test_every_module_has_scope_limits_and_disclaimer() -> None:
 
 
 # Modules whose features are implemented AND tested. Add a module here only when it is.
-IMPLEMENTED_MODULES = {"chemistry"}
+IMPLEMENTED_MODULES = {"chemistry", "laboratory"}
 
 
 def test_only_finished_modules_are_marked_implemented() -> None:
