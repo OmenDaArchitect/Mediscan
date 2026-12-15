@@ -31,10 +31,20 @@ def resolve_database_url(url: str) -> str:
     return parsed.render_as_string(hide_password=False)
 
 
+def _configparser_escape(value: str) -> str:
+    """Escape `%` for Alembic's ConfigParser, which treats `%` as interpolation syntax.
+
+    SQLAlchemy URL-encodes some path characters (e.g. a Windows path `C:\\My Folder` becomes
+    `C%3A%5CMy Folder`). Doubling every `%` stores the text literally; Alembic's
+    `get_main_option` turns `%%` back into `%`, so env.py receives the original URL.
+    """
+    return value.replace("%", "%%")
+
+
 def _alembic_config(url: str) -> Config:
     config = Config(str(BACKEND_DIR / "alembic.ini"))
-    config.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
-    config.set_main_option("sqlalchemy.url", url)
+    config.set_main_option("script_location", _configparser_escape(str(BACKEND_DIR / "alembic")))
+    config.set_main_option("sqlalchemy.url", _configparser_escape(url))
     return config
 
 
