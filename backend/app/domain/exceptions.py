@@ -35,3 +35,17 @@ class UnsupportedMediaError(MediscanError):
 
 class InvalidSmilesError(InputValidationError):
     code = "INVALID_SMILES"
+
+
+class RateLimitedError(MediscanError):
+    status_code = 429
+    code = "RATE_LIMITED"
+
+    def __init__(self, message: str, retry_after_seconds: int) -> None:
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
+
+
+class ServiceUnavailableError(MediscanError):
+    status_code = 503
+    code = "NOT_READY"

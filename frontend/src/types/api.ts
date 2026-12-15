@@ -8,8 +8,10 @@ export interface SystemStatus {
   status: "ok";
   app: string;
   version: string;
-  environment: string;
-  python_version: string;
+  /** Omitted by the server in production. */
+  environment?: string;
+  /** Omitted by the server in production. */
+  python_version?: string;
   server_time: string;
 }
 

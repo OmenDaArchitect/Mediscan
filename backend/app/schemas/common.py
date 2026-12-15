@@ -20,8 +20,9 @@ class SystemStatus(BaseModel):
     status: Literal["ok"] = "ok"
     app: str
     version: str
-    environment: str
-    python_version: str
+    # Left out in production so the public API reveals less about the server.
+    environment: str | None = None
+    python_version: str | None = None
     server_time: str
 
 

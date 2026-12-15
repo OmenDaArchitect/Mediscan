@@ -11,21 +11,24 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.domain.exceptions import MediscanError
+from app.domain.exceptions import MediscanError, RateLimitedError
 from app.schemas.common import ErrorDetail, ErrorResponse
 
 logger = logging.getLogger("mediscan.errors")
 
 
-def _error(status_code: int, code: str, message: str, field: str | None = None) -> JSONResponse:
+def _error(
+    status_code: int, code: str, message: str, field: str | None = None, headers: dict[str, str] | None = None
+) -> JSONResponse:
     body = ErrorResponse(error=ErrorDetail(code=code, message=message, field=field))
-    return JSONResponse(status_code=status_code, content=body.model_dump())
+    return JSONResponse(status_code=status_code, content=body.model_dump(), headers=headers)
 
 
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(MediscanError)
     async def handle_domain_error(_: Request, exc: MediscanError) -> JSONResponse:
-        return _error(exc.status_code, exc.code, exc.message, exc.field)
+        headers = {"Retry-After": str(exc.retry_after_seconds)} if isinstance(exc, RateLimitedError) else None
+        return _error(exc.status_code, exc.code, exc.message, exc.field, headers)
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:

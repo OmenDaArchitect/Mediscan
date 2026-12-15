@@ -28,10 +28,22 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./mediscan.db"
     # Send the browser-history cookie only over HTTPS. Unset means: on in production, off otherwise.
     cookie_secure: bool | None = None
+    # Folder of the built frontend (frontend/dist). When set, the API also serves the web app,
+    # so one origin serves everything. Leave unset in development (Vite serves the frontend).
+    frontend_dist: str | None = None
+    # Interactive API docs (/docs, /redoc, /openapi.json). Unset means: off in production, on otherwise.
+    api_docs: bool | None = None
+    # HEALTH uploads: per-client-IP limit per minute, and how many analyses may run at once.
+    health_rate_limit_per_minute: int = 20
+    health_max_concurrent: int = 2
 
     @property
     def is_production(self) -> bool:
         return self.env.strip().lower() == "production"
+
+    @property
+    def docs_enabled(self) -> bool:
+        return (not self.is_production) if self.api_docs is None else self.api_docs
 
     @property
     def secure_cookies(self) -> bool:
