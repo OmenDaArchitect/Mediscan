@@ -9,6 +9,7 @@ import { Badge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { Tooltip } from "../components/ui/Tooltip";
 import { isModuleId, MODULE_META } from "../features/moduleMeta";
+import { MODULE_WORKSPACES } from "../features/workspaces";
 import { NotFoundPage } from "./NotFoundPage";
 
 export function ModulePage() {
@@ -26,14 +27,17 @@ export function ModulePage() {
   const module = modules.data.find((m) => m.id === moduleId);
   if (!module) return <NotFoundPage />;
   const implemented = module.features.filter((f) => f.status === "implemented").length;
+  const Workspace = MODULE_WORKSPACES[moduleId];
+  // When printing a result, only the workspace (the report) is printed.
+  const printHidden = Workspace ? "print:hidden" : undefined;
 
   return (
     <article className="space-y-8" aria-labelledby="module-title">
-      <Link to="/" className="inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-ink-muted hover:text-ink">
+      <Link to="/" className="inline-flex items-center gap-1.5 rounded-lg print:hidden text-sm font-medium text-ink-muted hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden /> Dashboard
       </Link>
 
-      <header className="animate-rise">
+      <header className={clsx("animate-rise", printHidden)}>
         <div className="flex flex-wrap items-center gap-4">
           <span className={clsx("grid size-14 place-items-center rounded-2xl ring-1", meta.accent.bg, meta.accent.text, meta.accent.ring)}>
             <Icon className="size-7" aria-hidden />
@@ -53,8 +57,8 @@ export function ModulePage() {
         <p className="mt-5 max-w-3xl text-base leading-relaxed text-ink-muted sm:text-lg">{module.description}</p>
       </header>
 
-      <Card className="p-6 sm:p-8">
-        <div className="flex items-center justify-between gap-3">
+      <Card className="p-6 sm:p-8 print:p-0 print:shadow-none print:ring-0">
+        <div className={clsx("flex items-center justify-between gap-3", printHidden)}>
           <h2 className="text-lg font-bold tracking-tight">Analysis workspace</h2>
           <span className="flex flex-wrap gap-2">
             {module.input_types.map((type) => (
@@ -63,16 +67,18 @@ export function ModulePage() {
           </span>
         </div>
         <div className="mt-5">
-          <EmptyState icon={<Construction className="size-6" aria-hidden />} title="This workspace is not available yet">
-            The {module.name} analysis engine is scheduled for <strong>Phase {module.planned_phase}</strong>.
-            No results are simulated: inputs and real calculations will appear here once the
-            backend service is implemented and tested.
-          </EmptyState>
+          {Workspace ? <Workspace /> : (
+            <EmptyState icon={<Construction className="size-6" aria-hidden />} title="This workspace is not available yet">
+              The {module.name} analysis engine is scheduled for <strong>Phase {module.planned_phase}</strong>.
+              No results are simulated: inputs and real calculations will appear here once the
+              backend service is implemented and tested.
+            </EmptyState>
+          )}
         </div>
       </Card>
 
-      <section aria-labelledby="features-heading">
-        <h2 id="features-heading" className="mb-4 text-lg font-bold tracking-tight">Planned functionality</h2>
+      <section aria-labelledby="features-heading" className={printHidden}>
+        <h2 id="features-heading" className="mb-4 text-lg font-bold tracking-tight">{implemented ? "Functionality" : "Planned functionality"}</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
           {module.features.map((feature) => (
             <li key={feature.name} className="flex items-start justify-between gap-4 rounded-2xl bg-surface p-4 ring-1 ring-line transition-colors hover:ring-teal/30">
@@ -86,9 +92,9 @@ export function ModulePage() {
         </ul>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2" aria-label="Scope">
+      <section className={clsx("grid gap-4 md:grid-cols-2", printHidden)} aria-label="Scope">
         <Card className="p-6">
-          <h2 className="flex items-center gap-2 font-bold"><CheckCircle2 className="size-5 text-teal" aria-hidden />What it will do</h2>
+          <h2 className="flex items-center gap-2 font-bold"><CheckCircle2 className="size-5 text-teal" aria-hidden />What it does</h2>
           <ul className="mt-3 space-y-2 text-sm text-ink-muted">
             {module.can_do.map((item) => <li key={item} className="flex gap-2"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-teal" />{item}</li>)}
           </ul>
@@ -101,9 +107,11 @@ export function ModulePage() {
         </Card>
       </section>
 
-      <Expandable title="Limitations and disclaimer" icon={<ShieldAlert className="size-4 text-amber" aria-hidden />}>
-        {module.disclaimer}
-      </Expandable>
+      <div className={printHidden}>
+        <Expandable title="Limitations and disclaimer" icon={<ShieldAlert className="size-4 text-amber" aria-hidden />}>
+          {module.disclaimer}
+        </Expandable>
+      </div>
     </article>
   );
 }

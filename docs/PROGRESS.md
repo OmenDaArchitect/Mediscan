@@ -49,28 +49,36 @@
   dashboard recent analyses + empty state, history list/open/delete/clear/cancel with toasts).
 - `tsc -b` and `vite build` succeed.
 
-## Phase 3 — MEDISCAN CHEM (in progress)
+## Phase 3 — MEDISCAN CHEM (2026-12-15) ✅
 
-### Completed (backend)
-- `POST /api/chemistry/analyze`: RDKit SMILES validation with clear error messages
+### Completed
+- Backend: `POST /api/chemistry/analyze` — RDKit SMILES validation with clear error messages
   (`INVALID_SMILES`, HTTP 400), formula, molecular weight, monoisotopic mass, Crippen LogP,
   Lipinski H-bond donors/acceptors, TPSA, rotatable bonds, rings, heavy atoms, Rule of Five
   per-rule results and 2D structure SVG, returned as the shared `ResultEnvelope`.
-- Successful analyses are saved to SQLite history; invalid input is not saved.
-- `rdkit==2026.9.3` added to `backend/requirements.txt`.
+  Successful analyses are saved to SQLite history; invalid input is not saved.
+  `rdkit==2026.9.3` is in `backend/requirements.txt`.
+- Frontend: CHEM workspace on the module page (SMILES + optional name, example inputs,
+  inline validation errors, toasts), shared `ResultView` with the 2D structure and Lipinski
+  table (`features/chemistry/`). The structure SVG is shown as an `<img>` (never injected as
+  HTML), so text inside it cannot run as script. Saved chemistry analyses reopen from History
+  with the structure. Module catalogue marks all six CHEM features as implemented.
 
 ### Tested (actually run)
 - Backend pytest: 49 passed, including aspirin (C9H8O4, 180.159 g/mol, HBD 1, HBA 4,
-  LogP 1.31) and caffeine (C8H10N4O2, 194.194 g/mol, HBD 0, HBA 6) and 10 invalid-input
-  cases. Also passes in a fresh virtual environment installed only from `requirements-dev.txt`.
+  LogP 1.31), caffeine (C8H10N4O2, 194.194 g/mol, HBD 0, HBA 6) and invalid-input cases.
+  Also passes in a fresh virtual environment installed only from `requirements-dev.txt`.
+- Frontend Vitest: 15 passed. `tsc -b` and `vite build` succeed.
+- Browser (Playwright/Chromium, production build + real backend, 17 checks all passed):
+  invalid SMILES (`C1CC`, pentavalent carbon) rejected with clear messages; aspirin and
+  caffeine values as above; structure image renders; Lipinski table; success toast; JSON
+  report download; print view hides app chrome and form; dashboard recent analyses; open,
+  delete and clear history with toasts; mobile (iPhone 13) has no horizontal overflow;
+  no unexpected console errors. Screenshots: `docs/screenshots/chemistry-*.png`.
 
-### Not done yet
-- Chemistry frontend (SMILES form, structure drawing, Lipinski table). Only the TypeScript
-  types and the API call (`chemistryApi.ts`) exist.
-- Module catalogue still shows CHEM features as "planned"; not changed until the browser
-  workflow is verified.
-- End-to-end browser test.
+### Known issues / notes
+- Example molecules are inputs only; every value shown is calculated by RDKit on the server.
 
 ## Pending
-- Phase 3: CHEM (RDKit). Phase 4: LAB. Phase 5: ENGINEER. Phase 6: HEALTH.
+- Phase 4: LAB. Phase 5: ENGINEER. Phase 6: HEALTH.
 - Phases 7–10: integration, polish, QA, documentation.

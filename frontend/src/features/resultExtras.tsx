@@ -3,7 +3,10 @@
 // Modules without an entry simply show the shared result layout.
 import type { ComponentType } from "react";
 import type { ModuleId, ResultEnvelope } from "../types/api";
+import { StructureAndLipinski } from "./chemistry/StructureAndLipinski";
 
 export type ResultExtra = ComponentType<{ result: ResultEnvelope }>;
 
-export const RESULT_EXTRAS: Partial<Record<ModuleId, ResultExtra>> = {};
+export const RESULT_EXTRAS: Partial<Record<ModuleId, ResultExtra>> = {
+  chemistry: StructureAndLipinski,
+};
