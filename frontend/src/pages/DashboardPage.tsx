@@ -3,10 +3,10 @@ import { ArrowRight, BookOpenCheck, Info, Layers, ShieldCheck, Sparkles } from "
 import { Link } from "react-router";
 import { usePlatform } from "../app/ModulesContext";
 import { Expandable } from "../components/shared/Expandable";
-import { EmptyState, ErrorState, LoadingState } from "../components/shared/States";
+import { RecentAnalyses } from "../components/shared/RecentAnalyses";
+import { ErrorState, LoadingState } from "../components/shared/States";
 import { Badge } from "../components/ui/Badge";
 import { buttonClasses } from "../components/ui/Button";
-import { Card } from "../components/ui/Card";
 import { MODULE_META, MODULE_ORDER } from "../features/moduleMeta";
 import type { ModuleInfo } from "../types/api";
 
@@ -136,16 +136,7 @@ export function DashboardPage() {
       </section>
 
       <section aria-labelledby="recent-heading" className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <Card className="p-6">
-          <h2 id="recent-heading" className="text-lg font-bold tracking-tight">Recent analyses</h2>
-          <p className="mt-1 text-sm text-ink-muted">Your analysis history will appear here.</p>
-          <div className="mt-5">
-            <EmptyState title="No analyses yet">
-              Analysis history (stored locally in SQLite, never including uploaded images) arrives
-              with the first working module in Phase 3.
-            </EmptyState>
-          </div>
-        </Card>
+        <RecentAnalyses />
         <div className="space-y-3">
           <h2 className="text-lg font-bold tracking-tight">Guidance</h2>
           <Expandable title="How MEDISCAN works" icon={<Info className="size-4 text-teal" aria-hidden />} defaultOpen>

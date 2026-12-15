@@ -28,11 +28,16 @@ def test_every_module_has_scope_limits_and_disclaimer() -> None:
         assert module["features"], module["id"]
 
 
-def test_no_feature_is_marked_implemented_in_phase_1() -> None:
+# Modules whose features are implemented AND tested. Add a module here only when it is.
+IMPLEMENTED_MODULES = {"chemistry"}
+
+
+def test_only_finished_modules_are_marked_implemented() -> None:
     # Guards against advertising analysis features before they exist and are tested.
     for module in client.get("/api/system/modules").json():
         for feature in module["features"]:
-            assert feature["status"] != "implemented", (module["id"], feature["name"])
+            expected = "implemented" if module["id"] in IMPLEMENTED_MODULES else "planned"
+            assert feature["status"] == expected, (module["id"], feature["name"])
 
 
 def test_unknown_route_returns_shared_error_shape() -> None:
