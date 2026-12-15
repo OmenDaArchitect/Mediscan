@@ -27,10 +27,10 @@ const HISTORY = {
   total: 1,
 };
 
-function mockFetch(ok: boolean, history: unknown = { items: [], total: 0 }) {
+function mockFetch(ok: boolean, history: unknown = { items: [], total: 0 }, status: unknown = STATUS) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (!ok) throw new TypeError("Failed to fetch");
-    const body = url.endsWith("/modules") ? MODULES : url.startsWith("/api/history") ? history : STATUS;
+    const body = url.endsWith("/modules") ? MODULES : url.startsWith("/api/history") ? history : status;
     return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
   }));
 }
@@ -78,5 +78,15 @@ describe("App", () => {
     render(<App />);
     const recent = await screen.findByRole("region", { name: /recent analyses/i });
     expect(await within(recent).findByText("No analyses yet")).toBeInTheDocument();
+  });
+  it("shows the API version without a Python version when the server omits it (production)", async () => {
+    const { environment: _e, python_version: _p, ...production } = STATUS;
+    mockFetch(true, undefined, production);
+    render(<App />);
+    const [badge] = await screen.findAllByRole("button", { name: /api status: online/i });
+    await userEvent.hover(badge);
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent("Connected to MEDISCAN API v0.1.0 — click to re-check");
+    expect(tooltip).not.toHaveTextContent("Python");
   });
 });

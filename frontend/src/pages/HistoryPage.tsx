@@ -33,7 +33,7 @@ export function HistoryPage() {
   }
 
   async function handleClear() {
-    if (!window.confirm("Delete ALL saved analyses? This cannot be undone.")) return;
+    if (!window.confirm("Delete all analyses saved in this browser? This cannot be undone.")) return;
     setBusy(true);
     try {
       const { deleted } = await clearHistory();
@@ -53,11 +53,16 @@ export function HistoryPage() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Saved locally</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">This browser only</p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Analysis history</h1>
           <p className="mt-2 max-w-2xl text-ink-muted">
-            Every completed analysis is saved in the local SQLite database. Open one to view or print its
-            report, or delete entries you no longer need.
+            Every completed analysis is saved and linked to this browser, so other visitors cannot see it.
+            Open one to view or print its report, or delete entries you no longer need.
+          </p>
+          <p className="mt-2 max-w-2xl text-sm text-ink-subtle">
+            This is browser-level separation, not an account or login: anyone using this browser profile
+            can see this history, and clearing cookies removes access to it. Do not enter personal or
+            sensitive medical information.
           </p>
         </div>
         {items.length > 0 && (

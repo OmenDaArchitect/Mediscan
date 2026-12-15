@@ -23,3 +23,6 @@ class AnalysisRecord(Base):
     result: Mapped[dict] = mapped_column(JSON)
     app_version: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    # SHA-256 of the browser identifier cookie (see core/browser_identity.py). Records saved
+    # before per-browser history (migration 0002) have no owner and are not shown to anyone.
+    owner_hash: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)

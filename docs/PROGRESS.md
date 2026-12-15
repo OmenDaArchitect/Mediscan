@@ -292,6 +292,57 @@
 - `/docs` and `/api/system/status` (environment, Python version) are public; no rate limiting;
   no CI; history page shows at most 100 entries.
 
+## Phase 8 — Deployment configuration (2026-12-15) ✅ configuration · ⏳ not deployed
+
+### Completed
+- **Per-browser history (decision D1, option C).** The server issues a random identifier cookie
+  (`secrets.token_urlsafe(32)`, HttpOnly, SameSite=Lax, Secure in production, path `/api`); records
+  store only its SHA-256 hash (migration `0002`, column `owner_hash`). Listing, reopening, report
+  download, single delete and delete-all are limited to the caller's records; another browser's
+  record answers 404. Records saved before `0002` have no owner and are hidden. The UI states that
+  this is browser-level separation, not a login or a secure place for sensitive data.
+- **Single origin.** With `MEDISCAN_FRONTEND_DIST`, FastAPI serves the built app: hashed assets
+  cached for a year, `index.html` with no-cache for every non-API page (deep links and refresh work),
+  JSON 404 kept for unknown `/api` paths, nothing outside the build folder reachable.
+- **Production settings and start-up checks.** Production refuses to start, listing each problem,
+  with a relative or in-memory SQLite path, a missing or read-only database folder, a missing build,
+  an invalid log level or a limit below 1.
+- **Exposure.** `/docs`, `/redoc`, `/openapi.json` off in production unless `MEDISCAN_API_DOCS=true`;
+  `/api/system/status` omits environment and Python version in production.
+- **Readiness.** `GET /api/system/ready`: 200 when the history database answers, 503 `NOT_READY` otherwise.
+- **HEALTH upload limits (D3).** 20 uploads per minute per client IP and at most 2 analyses at once;
+  429 `RATE_LIMITED` with `Retry-After`, nothing saved. Other modules unaffected.
+- **Container (D2, D5).** Multi-stage `Dockerfile` (Node 22 build, Python 3.12 runtime, non-root user,
+  HEALTHCHECK on `/ready`), `deploy/start.sh` (one uvicorn worker, proxy headers), `compose.yaml`
+  (local rehearsal with a named volume), `render.yaml` (one instance, 1 GB disk at `/data`, health
+  check, production variables, auto-deploy off). README "Deployment" and `.env.example` rewritten.
+
+### Tested (actually run)
+- Backend pytest: 359 passed (44 new: isolation, migration upgrade, start-up checks, production mode,
+  frontend serving incl. path traversal, rate limits incl. concurrent uploads). Frontend Vitest: 48
+  passed. `tsc -b` and `vite build` succeed.
+- Docker image built locally (522 MB) and run with a named volume: container healthy, runs as a
+  non-root user, migrations 0001→0002 applied on the volume, `/docs`/`/redoc`/`/openapi.json` not served.
+- Browser (Playwright/Chromium) against the container on one origin: CHEM 17/17, LAB 21/21,
+  ENGINEER 23/23, HEALTH 23/23, cross-module integration 31/31, Phase 8 checks 16/16 (deep links and
+  reloads for all modules and `/history/:id`, cookie flags, two separate browser sessions isolated
+  for list/reopen/report/delete/clear, 21st upload → 429 shown in the HEALTH workspace).
+- Persistence: browser A's history survived `docker restart` and a removed-and-recreated container
+  on the same volume; a new browser still saw nothing. A relative database URL stopped start-up with
+  the documented message. The volume's database held no file names, image data or cookie values.
+
+### Known issues / notes
+- Not deployed. `render.yaml` field names could not be re-checked against Render's documentation
+  from the development environment (render.com unreachable); verify when creating the Blueprint.
+- Browser-level isolation only: no accounts; clearing cookies loses access; orphaned records remain
+  in the database (no automatic clean-up or retention period yet).
+- Limits are per process and in memory: correct only with one instance and one worker; they reset
+  on restart. `FORWARDED_ALLOW_IPS` defaults to `*` because the container is only reachable through
+  the platform proxy.
+- Local Docker builds in this development sandbox needed its proxy certificate added in a scratch
+  copy of the Dockerfile; the committed Dockerfile is unchanged and needs nothing extra elsewhere.
+- No CI; no automated backups (documented manual backup).
+
 ## Pending
 - Phase 5 follow-up: populate verified material data (see Phase 5).
-- Phase 8: deployment configuration (see Phase 7 notes). Phases 9–10: polish, QA, documentation.
+- Phase 8 deployment to Render after approval. Phases 9–10: polish, QA, documentation.

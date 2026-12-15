@@ -20,7 +20,7 @@ export function RecentAnalyses() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="recent-heading" className="text-lg font-bold tracking-tight">Recent analyses</h2>
-          <p className="mt-1 text-sm text-ink-muted">Saved locally in SQLite. Uploaded images are never stored.</p>
+          <p className="mt-1 text-sm text-ink-muted">Saved for this browser only. Uploaded images are never stored.</p>
         </div>
         {total > 0 && (
           <Link to="/history" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-forest hover:underline">

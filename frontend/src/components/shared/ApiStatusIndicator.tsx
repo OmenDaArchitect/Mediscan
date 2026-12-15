@@ -9,7 +9,7 @@ export function ApiStatusIndicator({ className }: { className?: string }) {
   const label = {
     checking: "Checking API connection…",
     offline: status.error?.message ?? "API unavailable",
-    online: `Connected to ${status.data?.app} v${status.data?.version} (Python ${status.data?.python_version})`,
+    online: `Connected to ${status.data?.app} v${status.data?.version}${status.data?.python_version ? ` (Python ${status.data.python_version})` : ""}`,
   }[state];
 
   return (

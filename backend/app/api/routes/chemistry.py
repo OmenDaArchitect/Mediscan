@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.core.browser_identity import BrowserOwner
 from app.db.session import get_db
 from app.schemas.common import ResultEnvelope
 from app.services import history_service
@@ -21,11 +22,12 @@ class ChemistryRequest(BaseModel):
 
 
 @router.post("/analyze", response_model=ResultEnvelope, summary="Validate SMILES and calculate descriptors")
-def analyze(request: ChemistryRequest, db: DbSession) -> ResultEnvelope:
+def analyze(request: ChemistryRequest, db: DbSession, owner: BrowserOwner) -> ResultEnvelope:
     result = analyse_smiles(request.smiles, request.name)
     # Only successful analyses reach this line; invalid input raises InvalidSmilesError (HTTP 400).
     return history_service.save_analysis(
         db,
         result,
         input_summary={"smiles": result.details["input_smiles"], "name": request.name},
+        owner=owner,
     )
