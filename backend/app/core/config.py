@@ -26,6 +26,16 @@ class Settings(BaseSettings):
     max_image_megapixels: int = 40
     # SQLite file for analysis history. Relative paths are resolved from the backend/ folder.
     database_url: str = "sqlite:///./mediscan.db"
+    # Send the browser-history cookie only over HTTPS. Unset means: on in production, off otherwise.
+    cookie_secure: bool | None = None
+
+    @property
+    def is_production(self) -> bool:
+        return self.env.strip().lower() == "production"
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.is_production if self.cookie_secure is None else self.cookie_secure
 
     @property
     def max_upload_bytes(self) -> int:

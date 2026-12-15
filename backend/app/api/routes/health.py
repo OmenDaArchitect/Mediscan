@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from app.core.browser_identity import BrowserOwner
 from app.core.uploads import read_limited_body
 from app.db.session import get_db
 from app.schemas.common import ResultEnvelope
@@ -35,9 +36,9 @@ def get_limits() -> dict:
     summary="Technical image-quality indicators for one JPEG or PNG image (not a diagnosis)",
     openapi_extra={"requestBody": {"required": True, "content": {"image/jpeg": _BINARY, "image/png": _BINARY}}},
 )
-async def post_image_quality(request: Request, db: DbSession) -> ResultEnvelope:
+async def post_image_quality(request: Request, db: DbSession, owner: BrowserOwner) -> ResultEnvelope:
     data = await read_limited_body(request, max_bytes())
     # Decoding and statistics are CPU work: run them off the event loop.
     result, input_summary = await run_in_threadpool(analyse_image, data, request.headers.get("content-type"))
     del data  # the image bytes are not kept beyond this request
-    return await run_in_threadpool(history_service.save_analysis, db, result, input_summary)
+    return await run_in_threadpool(history_service.save_analysis, db, result, input_summary, owner=owner)
