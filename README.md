@@ -8,7 +8,7 @@ A unified scientific and technical analysis platform with Health, Chemistry, Lab
 > laboratory measurements or approve engineering designs, and it does not replace specialist
 > tools such as PubChem, SwissADME, LIMS products or MatWeb.
 
-## Current status: Phase 6 complete (all four modules)
+## Current status: Phase 8 — deployment configuration ready (not deployed yet)
 
 | Module | What works | Notes |
 |---|---|---|
@@ -18,6 +18,7 @@ A unified scientific and technical analysis platform with Health, Chemistry, Lab
 | MEDISCAN HEALTH | JPEG/PNG upload, file validation, technical image-quality indicators | **Not a diagnosis**; images are never stored |
 
 Every result can be saved to History, reopened, printed and downloaded as a JSON report.
+History is **per browser**: see [History and privacy](#history-and-privacy).
 See [`docs/PROGRESS.md`](docs/PROGRESS.md) for what was tested and known limitations.
 
 | Layer | Technology |
@@ -107,7 +108,8 @@ npm run dev
 ```
 
 Open http://localhost:5173. The sidebar badge shows **API online** when the frontend can reach
-the backend. Interactive API documentation is at http://localhost:8000/docs.
+the backend. Interactive API documentation is at http://localhost:8000/docs (development only;
+it is switched off in production unless `MEDISCAN_API_DOCS=true`).
 
 The frontend dev server forwards every `/api/...` request to the backend on port 8000, so both
 must be running.
@@ -146,7 +148,8 @@ Interactive documentation: http://localhost:8000/docs
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/system/status` | API health check: app name, version, Python version |
+| GET | `/api/system/status` | API status: app name, version (environment and Python version in development only) |
+| GET | `/api/system/ready` | Readiness check for hosting: 200 when the history database answers, otherwise 503 |
 | GET | `/api/system/modules` | The four modules with descriptions, scope limits and feature status |
 | POST | `/api/chemistry/analyze` | Analyse one SMILES string |
 | GET, POST | `/api/laboratory/units`, `/api/laboratory/{calculator}` | LAB unit lists and the six calculators |
@@ -154,12 +157,15 @@ Interactive documentation: http://localhost:8000/docs
 | GET, POST | `/api/engineering/materials/status`, `/api/engineering/materials`, `/api/engineering/materials/compare` | Material catalogue status, list and comparison |
 | GET | `/api/health/limits` | Accepted image formats and size limits |
 | POST | `/api/health/image-quality` | Image-quality indicators; send the image as the raw body (`Content-Type: image/jpeg` or `image/png`) |
-| GET, DELETE | `/api/history`, `/api/history/{id}`, `/api/history/{id}/report.json` | Saved analyses and JSON reports |
+| GET, DELETE | `/api/history`, `/api/history/{id}`, `/api/history/{id}/report.json` | This browser's saved analyses and JSON reports |
 
 ### MEDISCAN HEALTH: privacy and limits
 
 - JPEG or PNG only, decided from the file contents; at most 10 MB (`MEDISCAN_MAX_UPLOAD_MB`) and
   40 megapixels (`MEDISCAN_MAX_IMAGE_MEGAPIXELS`); both sides at least 32 px; single-frame images only.
+- At most 20 uploads per minute per client IP (`MEDISCAN_HEALTH_RATE_LIMIT_PER_MINUTE`) and two
+  analyses at the same time (`MEDISCAN_HEALTH_MAX_CONCURRENT`). Over either limit the API answers
+  HTTP 429 (`RATE_LIMITED`) with a `Retry-After` header. Other modules are not limited.
 - The image is read into memory, analysed and discarded. It is **never written to disk or the
   database**. The file name is not sent by the browser, and EXIF metadata (including GPS) is not read
   into results. History keeps only the results plus the image's format, byte size and dimensions.
@@ -170,3 +176,90 @@ Interactive documentation: http://localhost:8000/docs
   disease or interpret what an image shows.
 
 Errors always use the shape `{"status": "error", "error": {"code", "message", "field"}}`.
+
+## History and privacy
+
+- The first API call from a browser gets a random identifier in a cookie (`mediscan_browser`,
+  256 random bits from the server, `HttpOnly`, `SameSite=Lax`, `Secure` in production). The database
+  stores only a SHA-256 hash of it next to each saved analysis.
+- A browser can list, reopen, download and delete **only its own** analyses. "Clear history"
+  deletes only that browser's analyses. Another browser's analysis answers "not found".
+- **This is browser-level separation, not authentication.** Anyone using the same browser profile
+  sees the same history; clearing cookies or switching browser loses access to it (the records stay
+  in the database but are no longer reachable). It is **not a secure environment for medical or
+  other sensitive data**: do not enter names, identifiers or personal health information.
+- Analyses saved before per-browser history (database migration `0002`) belong to no browser
+  and are no longer shown.
+
+## Deployment
+
+MEDISCAN deploys as **one Docker container** that serves the web app and the API on **one origin**
+(FastAPI serves the built frontend; any non-API page such as `/modules/health` returns the app, so
+refreshes and bookmarks work). History lives in SQLite on a **persistent disk mounted at `/data`**.
+
+Always run **exactly one server process** (one container, one uvicorn worker): SQLite, the
+start-up database migration and the in-memory upload limits all assume it. Do not scale out.
+
+### Production settings
+
+The Docker image already sets the first three; the rest have safe defaults.
+
+| Variable | Production value | Purpose |
+|---|---|---|
+| `MEDISCAN_ENV` | `production` | Turns on the production checks and defaults below |
+| `MEDISCAN_DATABASE_URL` | `sqlite:////data/mediscan.db` | Absolute path (four slashes) on the persistent disk |
+| `MEDISCAN_FRONTEND_DIST` | `/app/frontend/dist` | Built frontend served by the API |
+| `MEDISCAN_API_DOCS` | unset (off) | `true` re-enables `/docs`, `/redoc`, `/openapi.json` |
+| `MEDISCAN_COOKIE_SECURE` | unset (on) | History cookie only over HTTPS |
+| `MEDISCAN_LOG_LEVEL` | `INFO` | |
+| `MEDISCAN_HEALTH_RATE_LIMIT_PER_MINUTE` | `20` | HEALTH uploads per client IP per minute |
+| `MEDISCAN_HEALTH_MAX_CONCURRENT` | `2` | HEALTH analyses running at once |
+| `MEDISCAN_CORS_ORIGINS` | empty | Not needed on one origin |
+| `PORT` | set by the host (default 8000) | Port uvicorn listens on |
+
+No secrets or API keys are needed. In production the server **refuses to start** (and says why)
+if the database path is relative or in memory, the database folder is missing or not writable,
+or the built frontend is missing.
+
+Start-up command inside the image (`deploy/start.sh`), shown for reference:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --workers 1 --proxy-headers --forwarded-allow-ips "*"
+```
+
+`--proxy-headers` lets the per-IP upload limit see the real client address behind the hosting
+platform's HTTPS proxy. The container starts as root only to make `/data` writable, then runs as
+the unprivileged `mediscan` user.
+
+### Rehearse production locally (Docker Compose)
+
+From the repository root:
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8000. History is kept in the `mediscan-data` volume across restarts. Stop with:
+
+```bash
+docker compose down
+```
+
+Add `-v` to that command to delete the history volume as well.
+
+### Deploy to Render
+
+`render.yaml` describes the service: one Docker web service, **one instance**, a **1 GB disk at
+`/data`**, health check `/api/system/ready`, production variables, automatic deploys off. Render
+provides HTTPS and sets `PORT`. Persistent disks require a paid instance type.
+
+1. In Render, choose **New → Blueprint** and select this repository and branch. Render reads
+   `render.yaml`. (Check the field names against Render's current Blueprint documentation.)
+2. Confirm the plan, the disk (`mediscan-data`, mount path `/data`) and the variables, then create.
+3. After the first deploy, open `https://<your-service>.onrender.com/api/system/ready`: it should
+   answer `{"status":"ok"}`. Then open the site, run one analysis per module and reopen it from History.
+4. Redeploy manually (**Manual Deploy**) when you want to release a new version; the disk keeps history.
+
+**Backups:** copy `/data/mediscan.db` regularly, for example from the Render shell with
+`python -c "import sqlite3; sqlite3.connect('/data/mediscan.db').backup(sqlite3.connect('/data/backup.db'))"`
+and download it, or use Render's disk snapshots.
