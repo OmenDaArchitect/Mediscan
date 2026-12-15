@@ -27,92 +27,79 @@ See [`docs/PROGRESS.md`](docs/PROGRESS.md) for what was tested and known limitat
 | Backend | Python 3.12, FastAPI, Pydantic, SQLAlchemy + SQLite + Alembic, RDKit, Pillow, NumPy |
 | Tests | pytest (backend), Vitest + Testing Library (frontend), Playwright (manual browser checks) |
 
-## Requirements
+## Run MEDISCAN on your computer
 
-- **Python 3.12** (`python3.12 --version`)
-- **Node.js 22.12 or newer** (`node --version`) and npm
-- Git
+**Full instructions for Windows, macOS and Linux — prerequisites, configuration, updating,
+resetting the database and troubleshooting — are in [SETUP.md](SETUP.md).**
 
-## Setup (first time only)
+### Prerequisites
 
-Clone the repository:
+| Tool | Version |
+|---|---|
+| Python | **3.12** (3.11 does not work; newer versions are untested) |
+| Node.js / npm | **Node.js 22.12 or newer** (22 LTS recommended) with its bundled npm |
+| Git | any recent version |
+
+No compiler or extra system libraries are needed: every Python package, including RDKit, installs
+as a ready-made wheel on **Windows x64**, **macOS on Apple Silicon** and **Linux x86_64/ARM64
+(glibc 2.28+)**. RDKit 2026.9.3 has no package for Intel Macs or Windows on ARM; use the
+[Docker option in SETUP.md](SETUP.md#14-alternative-run-with-docker) there.
+
+### Quick start — macOS / Linux
+
+Terminal 1 (backend):
 
 ```bash
 git clone https://github.com/OmenDaArchitect/Mediscan.git
-```
-
-```bash
-cd Mediscan
-```
-
-### Backend
-
-```bash
-cd backend
-```
-
-Create a virtual environment (an isolated place for this project's Python packages):
-
-```bash
+cd Mediscan/backend
 python3.12 -m venv .venv
-```
-
-Activate it — macOS/Linux:
-
-```bash
 source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Windows (PowerShell):
+Terminal 2 (frontend, from the folder where you cloned):
 
 ```bash
-.venv\Scripts\Activate.ps1
-```
-
-Install the pinned packages:
-
-```bash
-pip install -r requirements-dev.txt
-```
-
-Optional: copy the settings template (defaults work without it):
-
-```bash
-cp ../.env.example .env
-```
-
-### Frontend
-
-In a second terminal, from the repository root:
-
-```bash
-cd frontend
-```
-
-```bash
+cd Mediscan/frontend
 npm ci
-```
-
-## Running the app (two terminals)
-
-**Terminal 1 — backend** (inside `backend/`, virtual environment activated):
-
-```bash
-uvicorn app.main:app --reload --port 8000
-```
-
-**Terminal 2 — frontend** (inside `frontend/`):
-
-```bash
 npm run dev
 ```
 
-Open http://localhost:5173. The sidebar badge shows **API online** when the frontend can reach
-the backend. Interactive API documentation is at http://localhost:8000/docs (development only;
-it is switched off in production unless `MEDISCAN_API_DOCS=true`).
+### Quick start — Windows (PowerShell)
 
-The frontend dev server forwards every `/api/...` request to the backend on port 8000, so both
-must be running.
+Terminal 1 (backend):
+
+```powershell
+git clone https://github.com/OmenDaArchitect/Mediscan.git
+cd Mediscan\backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+python -m uvicorn app.main:app --reload --port 8000
+```
+
+Terminal 2 (frontend, from the folder where you cloned):
+
+```powershell
+cd Mediscan\frontend
+npm ci
+npm run dev
+```
+
+### Local addresses
+
+| What | Address |
+|---|---|
+| Web app | http://localhost:5173 |
+| Backend API | http://localhost:8000 (e.g. `/api/system/status`) |
+| API documentation | http://localhost:8000/docs (development only; off in production unless `MEDISCAN_API_DOCS=true`) |
+
+The sidebar badge shows **API online** when the web app can reach the backend; the frontend dev
+server forwards every `/api/...` request to port 8000, so keep both terminals open. The SQLite
+database `backend/mediscan.db` is created and migrated automatically when the backend starts, and
+no configuration is required (optional settings: copy `.env.example` to `backend/.env`).
+Stop either server with **Ctrl + C**.
 
 ## Running the tests
 
@@ -140,6 +127,8 @@ npm run build
 backend/   FastAPI app: routes → schemas → services → domain (see docs/PHASE0_PLAN.md §3–5)
 frontend/  React app: app shell, pages, shared components, API client
 docs/      Plan, progress log and screenshots
+deploy/    Container start-up script (Docker/Render)
+SETUP.md   Step-by-step local setup for Windows, macOS and Linux
 ```
 
 ## API
