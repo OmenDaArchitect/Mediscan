@@ -49,6 +49,28 @@
   dashboard recent analyses + empty state, history list/open/delete/clear/cancel with toasts).
 - `tsc -b` and `vite build` succeed.
 
+## Phase 3 — MEDISCAN CHEM (in progress)
+
+### Completed (backend)
+- `POST /api/chemistry/analyze`: RDKit SMILES validation with clear error messages
+  (`INVALID_SMILES`, HTTP 400), formula, molecular weight, monoisotopic mass, Crippen LogP,
+  Lipinski H-bond donors/acceptors, TPSA, rotatable bonds, rings, heavy atoms, Rule of Five
+  per-rule results and 2D structure SVG, returned as the shared `ResultEnvelope`.
+- Successful analyses are saved to SQLite history; invalid input is not saved.
+- `rdkit==2026.9.3` added to `backend/requirements.txt`.
+
+### Tested (actually run)
+- Backend pytest: 49 passed, including aspirin (C9H8O4, 180.159 g/mol, HBD 1, HBA 4,
+  LogP 1.31) and caffeine (C8H10N4O2, 194.194 g/mol, HBD 0, HBA 6) and 10 invalid-input
+  cases. Also passes in a fresh virtual environment installed only from `requirements-dev.txt`.
+
+### Not done yet
+- Chemistry frontend (SMILES form, structure drawing, Lipinski table). Only the TypeScript
+  types and the API call (`chemistryApi.ts`) exist.
+- Module catalogue still shows CHEM features as "planned"; not changed until the browser
+  workflow is verified.
+- End-to-end browser test.
+
 ## Pending
 - Phase 3: CHEM (RDKit). Phase 4: LAB. Phase 5: ENGINEER. Phase 6: HEALTH.
 - Phases 7–10: integration, polish, QA, documentation.
