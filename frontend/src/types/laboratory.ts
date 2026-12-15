@@ -1,26 +1,20 @@
 // Mirrors the MEDISCAN LAB API (backend/app/services/laboratory, backend/app/schemas/laboratory.py).
 import type { ResultEnvelope } from "./api";
+import type { CalculationDetails, UnitCatalogueOf, UnitInfo } from "./calculators";
+
+export type { UnitInfo };
 
 export type UnitCategoryKey =
   | "mass" | "volume" | "amount" | "length"
   | "molar_concentration" | "mass_concentration" | "pressure" | "temperature";
 
-export interface UnitInfo {
-  symbol: string;
-  name: string;
-}
-
-export type UnitCatalogue = Record<UnitCategoryKey, { label: string; base: string; units: UnitInfo[] }>;
+export type UnitCatalogue = UnitCatalogueOf<UnitCategoryKey>;
 
 export type CalculatorId =
   | "solution-preparation" | "dilution" | "concentration-conversion"
   | "beer-lambert" | "replicate-statistics" | "unit-conversion";
 
-export type LabDetails = {
-  calculator: string;
-  formula: string;
-  steps: string[];
-};
+export type LabDetails = CalculationDetails;
 
 export type LabResult = ResultEnvelope<LabDetails>;
 
