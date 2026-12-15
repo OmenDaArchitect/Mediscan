@@ -13,6 +13,7 @@ from app.core.config import APP_VERSION, get_settings
 from app.core.errors import register_error_handlers
 from app.core.frontend import mount_frontend
 from app.core.logging import configure_logging
+from app.core.rate_limit import UploadLimiter
 from app.core.startup_checks import validate_settings
 from app.db.session import init_database
 
@@ -39,6 +40,10 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type"],
     )
     register_error_handlers(app)
+    # One limiter per app (and so per server process): HEALTH uploads only.
+    app.state.health_upload_limiter = UploadLimiter(
+        settings.health_rate_limit_per_minute, settings.health_max_concurrent
+    )
     app.include_router(system.router)
     app.include_router(history.router)
     app.include_router(chemistry.router)

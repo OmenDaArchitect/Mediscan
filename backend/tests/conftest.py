@@ -13,6 +13,8 @@ import pytest
 
 _TEST_DB = Path(tempfile.mkdtemp(prefix="mediscan-test-")) / "test.db"
 os.environ["MEDISCAN_DATABASE_URL"] = f"sqlite:///{_TEST_DB}"
+# The suite uploads many test images quickly; the limiter has its own tests (test_rate_limit.py).
+os.environ["MEDISCAN_HEALTH_RATE_LIMIT_PER_MINUTE"] = "100000"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import delete  # noqa: E402

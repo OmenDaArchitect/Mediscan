@@ -41,7 +41,7 @@ async function request<T>(method: Method, path: string, body?: unknown, signal?:
       throw new ApiError("The server took too long to respond. Please try again.", "TIMEOUT", 0);
     }
     throw new ApiError(
-      "Cannot reach the MEDISCAN server. Check that the backend is running on port 8000.",
+      "Cannot reach the MEDISCAN server. Check your connection and try again (locally: is the backend running?).",
       "NETWORK_ERROR",
       0,
     );
