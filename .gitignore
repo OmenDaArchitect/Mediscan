@@ -1,0 +1,81 @@
+# =========================================================
+# MEDISCAN .gitignore
+# Keeps secrets, local data, dependencies and build output
+# out of the repository.
+# =========================================================
+
+# ---------- Secrets & environment files ----------
+# Real settings live in .env (never committed). The template .env.example IS committed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+secrets*.json
+service-account*.json
+
+# ---------- Local databases ----------
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ---------- Uploaded / private user data ----------
+uploads/
+tmp_uploads/
+backend/uploads/
+data/private/
+data/uploads/
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# ---------- Virtual environments ----------
+venv/
+.venv/
+env/
+ENV/
+
+# ---------- Node.js / frontend ----------
+node_modules/
+frontend/dist/
+frontend/build/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- Test & tool output ----------
+playwright-report/
+test-results/
+logs/
+*.log
+
+# ---------- Editors & operating systems ----------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
