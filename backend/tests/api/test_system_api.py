@@ -29,7 +29,7 @@ def test_every_module_has_scope_limits_and_disclaimer() -> None:
 
 
 # Modules whose features are implemented AND tested. Add a module here only when it is.
-IMPLEMENTED_MODULES = {"chemistry", "laboratory", "engineering"}
+IMPLEMENTED_MODULES = {"chemistry", "laboratory", "engineering", "health"}
 # Features of an implemented module that are still planned (e.g. data awaiting verification).
 PLANNED_FEATURES = {("engineering", "Verified material dataset")}
 

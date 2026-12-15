@@ -11,3 +11,7 @@ alembic==1.20.1
 
 # Phase 3: MEDISCAN CHEM
 rdkit==2026.9.3
+
+# Phase 6: MEDISCAN HEALTH (image decoding and pixel statistics; also required by RDKit)
+pillow==13.0.0
+numpy==2.5.5

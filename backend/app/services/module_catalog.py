@@ -106,25 +106,26 @@ _MODULES: list[ModuleInfo] = [
         name="MEDISCAN HEALTH",
         tagline="Educational image-quality analysis",
         description=(
-            "Upload a JPEG or PNG image to check its format, dimensions and basic quality "
-            "indicators such as brightness, contrast and blur. Images are processed in memory "
-            "and never stored."
+            "Upload a JPEG or PNG image to check its file properties and technical quality "
+            "indicators such as brightness, contrast, clipping and sharpness. Images are processed "
+            "in memory and never stored; only the results are kept in history."
         ),
-        input_types=["JPEG or PNG image (≤ 10 MB)"],
+        input_types=["JPEG or PNG image (≤ 10 MB, ≤ 40 megapixels)"],
         can_do=[
-            "Validate image type, size and contents",
-            "Report dimensions, format and colour mode",
-            "Estimate brightness, contrast, exposure and blur",
+            "Validate the file type from its contents, its size and its dimensions",
+            "Report format, dimensions, bit depth and colour storage",
+            "Measure brightness, contrast, tonal range, clipping, sharpness and histogram entropy",
+            "Explain each quality note with the rule of thumb behind it",
         ],
         cannot_do=[
-            "Diagnose diseases or conditions",
+            "Diagnose diseases or conditions, or detect findings in an image",
             "Recommend treatment or medication",
-            "Claim clinical accuracy",
+            "Interpret medical images or claim clinical-grade accuracy",
         ],
         features=[
-            ModuleFeature(name="Secure image upload", description="Type, size and content validation; in-memory only", status="planned"),
-            ModuleFeature(name="Image metadata", description="Format, dimensions, colour mode", status="planned"),
-            ModuleFeature(name="Quality indicators", description="Brightness, contrast, exposure, blur (Laplacian variance)", status="planned"),
+            ModuleFeature(name="Secure image upload", description="JPEG/PNG checked by content; size and pixel limits; in memory only, never stored", status="implemented"),
+            ModuleFeature(name="Image metadata", description="Format, dimensions, bit depth, colour storage; no file name or EXIF kept", status="implemented"),
+            ModuleFeature(name="Quality indicators", description="Brightness, contrast, tonal range, clipping, sharpness (Laplacian variance), entropy, histogram", status="implemented"),
         ],
         planned_phase=6,
         disclaimer="Educational image processing only. MEDISCAN does not diagnose or give medical advice.",

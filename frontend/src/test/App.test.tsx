@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../app/App";
 
+// Every module now has a workspace. These tests cover the app shell and the "not available yet"
+// page for a planned module, so the workspace registry is replaced with an empty one here.
+vi.mock("../features/workspaces", () => ({ MODULE_WORKSPACES: {} }));
+
 const MODULES = ["health", "chemistry", "laboratory", "engineering"].map((id, index) => ({
   id,
   name: `MEDISCAN ${id.toUpperCase()}`,
