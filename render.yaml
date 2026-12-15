@@ -7,12 +7,13 @@ services:
   - type: web
     name: mediscan
     runtime: docker
+    region: singapore
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: starter            # persistent disks need a paid instance type
     numInstances: 1          # SQLite + in-memory limits: exactly one instance
     healthCheckPath: /api/system/ready
-    autoDeploy: false        # deploy manually after approval
+    autoDeployTrigger: "off" # deploy manually after approval (quoted: YAML 1.1 parsers read bare off as false)
     disk:
       name: mediscan-data
       mountPath: /data
