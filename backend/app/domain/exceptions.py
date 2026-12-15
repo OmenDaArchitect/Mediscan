@@ -31,3 +31,7 @@ class PayloadTooLargeError(MediscanError):
 class UnsupportedMediaError(MediscanError):
     status_code = 415
     code = "UNSUPPORTED_MEDIA_TYPE"
+
+
+class InvalidSmilesError(InputValidationError):
+    code = "INVALID_SMILES"
