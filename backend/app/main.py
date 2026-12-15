@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import chemistry, engineering, health, history, laboratory, system
 from app.core.config import APP_VERSION, get_settings
 from app.core.errors import register_error_handlers
+from app.core.frontend import mount_frontend
 from app.core.logging import configure_logging
 from app.core.startup_checks import validate_settings
 from app.db.session import init_database
@@ -44,6 +45,8 @@ def create_app() -> FastAPI:
     app.include_router(laboratory.router)
     app.include_router(engineering.router)
     app.include_router(health.router)
+    if settings.frontend_dist:
+        mount_frontend(app, settings.frontend_dist)  # single origin: the API also serves the web app
     return app
 
 
