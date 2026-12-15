@@ -1,0 +1,34 @@
+"""Application settings, read from environment variables (and an optional .env file).
+
+Beginner note: settings live here so that nothing secret or machine-specific is
+hard-coded in the source. Copy `.env.example` to `.env` to change them locally.
+"""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+APP_VERSION = "0.1.0"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="MEDISCAN_", env_file=".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    env: str = "development"
+    log_level: str = "INFO"
+    # Comma-separated list of browser origins allowed to call the API directly.
+    # In development the Vite proxy is used, so CORS is only a fallback.
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    max_upload_mb: int = 10
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return one shared Settings object (created on first use)."""
+    return Settings()
