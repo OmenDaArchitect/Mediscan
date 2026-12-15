@@ -17,18 +17,27 @@ export class ApiError extends Error {
   }
 }
 
-const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 30_000;
+type Method = "GET" | "POST" | "DELETE";
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function request<T>(method: Method, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
   let response: Response;
   try {
     const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
     response = await fetch(path, {
-      headers: { Accept: "application/json" },
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
   } catch (cause) {
-    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
+    if (signal?.aborted) throw cause;
+    if (cause instanceof DOMException && cause.name === "TimeoutError") {
+      throw new ApiError("The server took too long to respond. Please try again.", "TIMEOUT", 0);
+    }
     throw new ApiError(
       "Cannot reach the MEDISCAN server. Check that the backend is running on port 8000.",
       "NETWORK_ERROR",
@@ -37,13 +46,17 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
   }
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
+    const errorBody = (await response.json().catch(() => null)) as ApiErrorBody | null;
     throw new ApiError(
-      body?.error?.message ?? `The server responded with status ${response.status}.`,
-      body?.error?.code ?? "HTTP_ERROR",
+      errorBody?.error?.message ?? `The server responded with status ${response.status}.`,
+      errorBody?.error?.code ?? "HTTP_ERROR",
       response.status,
-      body?.error?.field,
+      errorBody?.error?.field,
     );
   }
   return (await response.json()) as T;
 }
+
+export const apiGet = <T>(path: string, signal?: AbortSignal) => request<T>("GET", path, undefined, signal);
+export const apiPost = <T>(path: string, body: unknown, signal?: AbortSignal) => request<T>("POST", path, body, signal);
+export const apiDelete = <T>(path: string) => request<T>("DELETE", path);
