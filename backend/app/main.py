@@ -7,7 +7,7 @@ Interactive API docs:            http://localhost:8000/docs
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import chemistry, history, system
+from app.api.routes import chemistry, history, laboratory, system
 from app.core.config import APP_VERSION, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
@@ -34,7 +34,8 @@ def create_app() -> FastAPI:
     app.include_router(system.router)
     app.include_router(history.router)
     app.include_router(chemistry.router)
-    # Remaining module routers (laboratory, engineering, health) are added in Phases 4–6.
+    app.include_router(laboratory.router)
+    # Remaining module routers (engineering, health) are added in Phases 5–6.
     return app
 
 

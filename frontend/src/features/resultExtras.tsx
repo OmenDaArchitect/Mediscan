@@ -4,9 +4,11 @@
 import type { ComponentType } from "react";
 import type { ModuleId, ResultEnvelope } from "../types/api";
 import { StructureAndLipinski } from "./chemistry/StructureAndLipinski";
+import { LabSteps } from "./laboratory/LabSteps";
 
 export type ResultExtra = ComponentType<{ result: ResultEnvelope }>;
 
 export const RESULT_EXTRAS: Partial<Record<ModuleId, ResultExtra>> = {
   chemistry: StructureAndLipinski,
+  laboratory: LabSteps,
 };

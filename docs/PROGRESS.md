@@ -79,6 +79,53 @@
 ### Known issues / notes
 - Example molecules are inputs only; every value shown is calculated by RDKit on the server.
 
+## Phase 4 — MEDISCAN LAB (2026-12-15) ✅
+
+### Completed
+- Backend package `app/services/laboratory/` with six independent calculators, each returning the
+  shared `ResultEnvelope` with the formula, every substituted step (`details.steps`), inputs
+  (labelled "measured"), results, assumptions and limitations; all saved to history:
+  - Solution preparation — m = c × V × M, optional purity correction, choice of output mass unit.
+  - Dilution — C₁V₁ = C₂V₂, solve for any one value; molar or mass concentrations (not mixed);
+    rejects C₂ > C₁; reports diluent volume and dilution factor.
+  - Concentration conversion — molarity, molality, g/L, % w/v, % w/w (each defined explicitly).
+    Molar mass is required only when moles and grams are mixed (always for molality); solution
+    density only between volume- and mass-based quantities. Rejects solute mass ≥ solution mass.
+  - Beer–Lambert — A = ε·l·c, solve for any one value; l in cm/mm, c in mol/L…nmol/L;
+    warns when A > 1.5.
+  - Replicate statistics — mean, sample SD (n − 1), %RSD, SEM, min/max, optional % error;
+    %RSD reported as undefined when the mean is zero.
+  - Unit converter — mass, volume, amount, length, molar and mass concentration, pressure,
+    temperature; exact SI factors; rejects temperatures below absolute zero and negative amounts.
+- API: `POST /api/laboratory/{solution-preparation|dilution|concentration-conversion|beer-lambert|
+  replicate-statistics|unit-conversion}` and `GET /api/laboratory/units` (unit lists for the UI).
+  Invalid input → HTTP 400 `INVALID_INPUT` with the offending `field`; nothing is saved.
+- Frontend: LAB workspace (six calculator tabs, "solve for" choices, unit drop-downs from the API,
+  inline errors with the field highlighted, toasts), results in the shared `ResultView` with a
+  "Formula and calculation steps" panel (`features/laboratory/LabSteps.tsx`), also when reopened
+  from History and in print/JSON reports. Module catalogue marks all six LAB features implemented.
+- Shared change (bug fix): `formatValue()` now shows 6 significant figures instead of 3 decimal
+  places. Before, small results (e.g. 8.04 × 10⁻⁵ mol/L) displayed as "0". CHEM values display
+  unchanged (covered by a new test and the CHEM browser regression check).
+
+### Tested (actually run)
+- Backend pytest: 114 passed (48 calculator unit tests with hand-worked examples such as
+  0.1 M NaCl in 250 mL = 1.461 g, 37 % w/w HCl at 1.19 g/mL = 12.0762 mol/L, 0.9 % saline =
+  0.154 mol/L, NADH ε₃₄₀ = 6220 → A = 0.622, 1 atm = 760 mmHg, −40 °C = −40 °F, round trips and
+  invalid input; 14 API tests incl. history saving and JSON report).
+- Frontend Vitest: 29 passed (LAB request bodies for all six calculators, solve-for, inputs
+  shown only when needed, client and server validation, toasts, number formatting).
+- `tsc -b` and `vite build` succeed.
+- Browser (Playwright/Chromium, production build + real backend, 21 checks all passed): all six
+  calculators with the known values above, invalid input rejected and highlighted, formula and
+  steps shown, print view, JSON report, exactly six LAB history entries (invalid ones not saved),
+  saved result reopens with steps, CHEM aspirin regression, iPhone 13 layout with every control
+  inside the screen, no unexpected console errors. Screenshots: `docs/screenshots/laboratory-*.png`.
+
+### Known issues / notes
+- Number inputs use the browser's number field; decimal separator is a dot.
+- Step text uses compact scientific notation for very small/large numbers (e.g. 8.03859e-05).
+
 ## Pending
-- Phase 4: LAB. Phase 5: ENGINEER. Phase 6: HEALTH.
+- Phase 5: ENGINEER. Phase 6: HEALTH.
 - Phases 7–10: integration, polish, QA, documentation.
