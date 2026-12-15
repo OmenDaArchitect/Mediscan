@@ -1,6 +1,5 @@
 """Turn SMILES text into an RDKit molecule, or explain why that is not possible."""
 
-import logging
 import re
 import threading
 
@@ -13,34 +12,21 @@ from app.utils.validation import clean_text
 MAX_SMILES_LENGTH = 500
 MAX_HEAVY_ATOMS = 250  # keeps drawing and calculation fast; larger molecules are out of scope
 
-# RDKit reports parse errors through its logger rather than as exceptions.
-# We route that logger into Python logging and capture the messages for one parse at a time.
-rdBase.LogToPythonLogger()
-_rdkit_logger = logging.getLogger("rdkit")
+# RDKit reports parse errors through its error log rather than as exceptions, and also writes
+# them to the C++ stderr stream, which would put user-submitted SMILES into the server log.
+# CaptureErrorLog collects the messages for one call and keeps them out of stderr.
 _capture_lock = threading.Lock()
 
 
-class _Capture(logging.Handler):
-    def __init__(self) -> None:
-        super().__init__()
-        self.messages: list[str] = []
-
-    def emit(self, record: logging.LogRecord) -> None:
-        self.messages.append(record.getMessage())
+def _messages(capture: rdBase.CaptureErrorLog) -> list[str]:
+    text = capture.messages
+    return [line for line in (text.splitlines() if isinstance(text, str) else list(text)) if line.strip()]
 
 
 def _parse_without_sanitizing(smiles: str) -> tuple[Mol | None, list[str]]:
-    with _capture_lock:
-        handler = _Capture()
-        _rdkit_logger.addHandler(handler)
-        previous_propagate = _rdkit_logger.propagate
-        _rdkit_logger.propagate = False  # keep expected user errors out of the server log
-        try:
-            mol = Chem.MolFromSmiles(smiles, sanitize=False)
-        finally:
-            _rdkit_logger.removeHandler(handler)
-            _rdkit_logger.propagate = previous_propagate
-    return mol, handler.messages
+    with _capture_lock, rdBase.CaptureErrorLog() as capture:
+        mol = Chem.MolFromSmiles(smiles, sanitize=False)
+    return mol, _messages(capture)
 
 
 def _explain_parse_error(messages: list[str]) -> str:
@@ -77,16 +63,23 @@ def parse_smiles(raw: str | None) -> Mol:
     if mol is None:
         raise InvalidSmilesError(_explain_parse_error(messages), field="smiles")
 
-    problems = Chem.DetectChemistryProblems(mol)
+    with _capture_lock, rdBase.CaptureErrorLog():  # keep RDKit's own messages out of the server log
+        problems = Chem.DetectChemistryProblems(mol)
+        sanitize_error = None
+        if not problems:
+            try:
+                Chem.SanitizeMol(mol)
+            except Exception as exc:  # RDKit raises several exception types here
+                sanitize_error = exc
     if problems:
         first = problems[0]
         hint = _PROBLEM_HINTS.get(first.GetType(), "The structure is not chemically valid")
         raise InvalidSmilesError(f"{hint} (RDKit: {first.Message()}).", field="smiles")
 
-    try:
-        Chem.SanitizeMol(mol)
-    except Exception as exc:  # RDKit raises several exception types here
-        raise InvalidSmilesError(f"The structure is not chemically valid (RDKit: {exc}).", field="smiles") from exc
+    if sanitize_error is not None:
+        raise InvalidSmilesError(
+            f"The structure is not chemically valid (RDKit: {sanitize_error}).", field="smiles"
+        ) from sanitize_error
 
     heavy_atoms = mol.GetNumHeavyAtoms()
     if heavy_atoms == 0:

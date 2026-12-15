@@ -15,7 +15,8 @@ export function RecentAnalyses() {
   const total = recent.data?.total ?? 0;
 
   return (
-    <Card className="p-6">
+    // min-w-0 lets this grid item shrink so long titles truncate instead of widening the page on phones.
+    <Card className="min-w-0 p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="recent-heading" className="text-lg font-bold tracking-tight">Recent analyses</h2>

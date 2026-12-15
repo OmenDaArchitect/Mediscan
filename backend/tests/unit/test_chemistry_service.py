@@ -6,6 +6,10 @@ H-bond counts use Lipinski's definitions (donors = NH + OH, acceptors = N + O).
 LogP values are RDKit's Wildman–Crippen estimates, checked to two decimals.
 """
 
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from app.domain.exceptions import InputValidationError
@@ -86,6 +90,30 @@ def test_invalid_smiles_are_rejected_with_clear_messages(smiles: str, expected: 
     with pytest.raises(InputValidationError) as info:
         parse_smiles(smiles)
     assert expected in str(info.value).lower()
+
+
+def test_rdkit_messages_never_reach_the_server_log() -> None:
+    # RDKit writes parse errors, including the submitted SMILES, straight to the process's stderr
+    # and to Python logging. A separate process shows exactly what a server would print.
+    script = (
+        "import logging, sys\n"
+        "logging.basicConfig(level=logging.DEBUG)\n"
+        "from app.domain.exceptions import InputValidationError\n"
+        "from app.services.chemistry.parsing import parse_smiles\n"
+        "for smiles in sys.argv[1:]:\n"
+        "    try:\n"
+        "        parse_smiles(smiles)\n"
+        "    except InputValidationError:\n"
+        "        pass\n"
+    )
+    inputs = ["C1CC", "CC(=O", "Xy", "C(C)(C)(C)(C)C", "c1cccc1", "CC(=O)Oc1ccccc1C(=O)O"]
+    backend_root = Path(__file__).resolve().parents[2]
+    completed = subprocess.run(
+        [sys.executable, "-c", script, *inputs], cwd=backend_root, capture_output=True, text=True, timeout=60
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stderr == ""
+    assert completed.stdout == ""
 
 
 def test_result_envelope_for_aspirin() -> None:

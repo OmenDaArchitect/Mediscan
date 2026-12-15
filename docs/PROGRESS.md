@@ -258,6 +258,40 @@
   reported from the PNG header).
 - The browser preview shows the file name on screen only; it is never sent to the server.
 
+## Phase 7 — Integration & QA audit (2026-12-15) ✅ audit · ⏳ deployment configuration (Phase 8)
+
+### Completed
+- Verified all four modules on main: 24 `/api` routes in the OpenAPI schema, four frontend workspaces
+  and result-extra views registered, one Alembic migration (`0001`, table `analysis_records`).
+- Fixed two confirmed defects (separate commits):
+  - Dashboard overflowed horizontally on phones (436 px page at 375 px) when a long history title,
+    such as a HEALTH result, appeared in "Recent analyses". The card now shrinks and truncates.
+  - RDKit printed rejected SMILES to the server's stderr, and sanitising messages reached Python
+    logging, contrary to the "never log user-submitted content" rule. Parsing now captures RDKit's
+    messages with `rdBase.CaptureErrorLog()`; user-facing error text is unchanged.
+
+### Tested (actually run)
+- Backend pytest: 315 passed (1 new log-privacy test). Frontend Vitest: 47 passed. `tsc -b` and
+  `vite build` succeed.
+- Browser (Playwright/Chromium, production build + real backend): cross-module integration
+  31/31 — dashboard and navigation, one analysis per module, one shared result schema, history
+  save/reopen with each module's own view, JSON reports, print-to-PDF (title + disclaimer, no app
+  chrome), not-found and malformed-id errors, invalid input in every module (shared error shape,
+  nothing saved), backend-down retry, layouts at 375/768/1280 px, mobile menu, delete.
+  Regression: CHEM 17/17, LAB 21/21, ENGINEER 23/23, HEALTH 23/23.
+- Privacy: history database contained no file names, EXIF/GPS text or PNG/JPEG data; backend log
+  contained only request lines. Upload limits checked on the live server (11 MB declared and
+  chunked → 413, empty → 400); CORS preflight from an unlisted origin refused. No secrets, `.env`
+  or database files anywhere in git history.
+
+### Known issues / notes (for Phase 8)
+- A production frontend host must route `/api` to the backend and serve `index.html` for app
+  routes; Vite's proxy only works in `dev`/`preview`. The API client has no configurable base URL.
+- SQLite needs a persistent disk and an absolute `MEDISCAN_DATABASE_URL` (not in `.env.example`).
+  Run one backend process: migrations run at startup.
+- `/docs` and `/api/system/status` (environment, Python version) are public; no rate limiting;
+  no CI; history page shows at most 100 entries.
+
 ## Pending
 - Phase 5 follow-up: populate verified material data (see Phase 5).
-- Phases 7–10: integration, polish, QA, documentation.
+- Phase 8: deployment configuration (see Phase 7 notes). Phases 9–10: polish, QA, documentation.
