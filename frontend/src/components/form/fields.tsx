@@ -80,16 +80,17 @@ export function SelectField<T extends string>({ label, value, onChange, options 
   );
 }
 
-/** "Solve for" choice used by the dilution and Beer–Lambert calculators. */
-export function SolveFor<T extends string>({ value, onChange, options }: {
+/** Pill-style single choice: "Solve for" (dilution, Beer–Lambert) or a calculator's mode. */
+export function SolveFor<T extends string>({ value, onChange, options, legend = "Solve for" }: {
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: string }[];
+  legend?: string;
 }) {
   const name = useId();
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold text-ink">Solve for</legend>
+      <legend className="mb-1.5 text-sm font-semibold text-ink">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <label
