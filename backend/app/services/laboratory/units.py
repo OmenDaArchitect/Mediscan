@@ -1,32 +1,20 @@
-"""Laboratory units and conversions.
+"""LAB unit categories. The conversion machinery lives in app/services/calculators/units.py;
+this module defines which units the LAB calculators offer and keeps the original LAB function
+names (get_category, find_unit, catalogue, ...) working.
 
-Every unit is stored as a factor to one base unit per category (for example, mass in grams).
-Factors are exact SI definitions, so conversions are as precise as floating point allows.
-Temperature is the exception: its scales have different zero points, so it uses formulas.
+Every factor is an exact SI definition, so conversions are as precise as floating point allows.
 """
 
-from dataclasses import dataclass
-
-from app.domain.exceptions import InputValidationError
-
-MICRO = "µ"  # U+00B5 micro sign, used in unit symbols such as µL
-
-
-@dataclass(frozen=True)
-class Unit:
-    symbol: str
-    name: str
-    factor: float  # value in this unit × factor = value in the category's base unit
-
-
-@dataclass(frozen=True)
-class UnitCategory:
-    key: str
-    label: str
-    base: str  # symbol of the base unit
-    units: tuple[Unit, ...]
-    allow_negative: bool = False
-
+from app.services.calculators import units as shared
+from app.services.calculators.units import (  # noqa: F401  (re-exported for existing imports)
+    ABSOLUTE_ZERO_K,
+    MICRO,
+    Unit,
+    UnitCategory,
+    from_base,
+    get_unit,
+    to_base,
+)
 
 _ATM_PA = 101_325.0  # standard atmosphere, exact by definition
 _PSI_PA = 0.45359237 * 9.80665 / 0.0254**2  # lbf/in², exact from the pound and inch definitions
@@ -71,64 +59,17 @@ CATEGORIES: dict[str, UnitCategory] = {
 }
 
 CONCENTRATION_CATEGORIES = ("molar_concentration", "mass_concentration")
-ABSOLUTE_ZERO_K = 0.0
 
 
 def get_category(key: str, *, field: str = "category") -> UnitCategory:
-    if key not in CATEGORIES:
-        raise InputValidationError(f"Unknown unit category '{key}'.", field=field)
-    return CATEGORIES[key]
-
-
-def get_unit(category: UnitCategory, symbol: str, *, field: str) -> Unit:
-    for unit in category.units:
-        if unit.symbol == symbol:
-            return unit
-    allowed = ", ".join(u.symbol for u in category.units)
-    raise InputValidationError(f"'{symbol}' is not a {category.label.lower()} unit. Use one of: {allowed}.", field=field)
+    return shared.get_category(CATEGORIES, key, field=field)
 
 
 def find_unit(symbol: str, categories: tuple[str, ...], *, field: str) -> tuple[UnitCategory, Unit]:
-    """Find a unit in any of the given categories (e.g. a concentration that may be molar or mass based)."""
-    for key in categories:
-        for unit in CATEGORIES[key].units:
-            if unit.symbol == symbol:
-                return CATEGORIES[key], unit
-    allowed = ", ".join(u.symbol for key in categories for u in CATEGORIES[key].units)
-    raise InputValidationError(f"'{symbol}' is not a supported unit here. Use one of: {allowed}.", field=field)
-
-
-def to_base(value: float, category: UnitCategory, unit: Unit) -> float:
-    if category.key == "temperature":
-        return _temperature_to_kelvin(value, unit.symbol)
-    return value * unit.factor
-
-
-def from_base(value: float, category: UnitCategory, unit: Unit) -> float:
-    if category.key == "temperature":
-        return _kelvin_to_temperature(value, unit.symbol)
-    return value / unit.factor
-
-
-def _temperature_to_kelvin(value: float, symbol: str) -> float:
-    if symbol == "K":
-        return value
-    if symbol == "°C":
-        return value + 273.15
-    return (value - 32) * 5 / 9 + 273.15  # °F
-
-
-def _kelvin_to_temperature(kelvin: float, symbol: str) -> float:
-    if symbol == "K":
-        return kelvin
-    if symbol == "°C":
-        return kelvin - 273.15
-    return (kelvin - 273.15) * 9 / 5 + 32  # °F
+    """Find a unit in any of the given LAB categories (e.g. a concentration that may be molar or mass based)."""
+    return shared.find_unit(CATEGORIES, symbol, categories, field=field)
 
 
 def catalogue() -> dict:
-    """Unit lists for the frontend's drop-downs (single source of truth)."""
-    return {
-        key: {"label": c.label, "base": c.base, "units": [{"symbol": u.symbol, "name": u.name} for u in c.units]}
-        for key, c in CATEGORIES.items()
-    }
+    """LAB unit lists for the frontend's drop-downs."""
+    return shared.catalogue(CATEGORIES)

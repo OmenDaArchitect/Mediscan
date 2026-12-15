@@ -69,29 +69,37 @@ _MODULES: list[ModuleInfo] = [
     ModuleInfo(
         id="engineering",
         name="MEDISCAN ENGINEER",
-        tagline="Material property comparison",
+        tagline="Educational engineering calculators and material comparison",
         description=(
-            "Compare a small curated dataset of typical material properties side by side, "
-            "with filters, charts, units and a source for every value."
+            "Work through basic mechanics calculations (stress and strain, force and motion, work, "
+            "energy, power, torque and thermal expansion) with every formula and step shown, convert "
+            "engineering units, and compare sourced material property values side by side."
         ),
-        input_types=["Material selection", "Property filters"],
+        input_types=["Numeric values with units", "Material selection"],
         can_do=[
-            "Filter materials by category and property ranges",
-            "Compare density, stiffness, strength, conductivity and melting point",
-            "Show the source and units of every value",
+            "Calculate normal stress, strain, Young's modulus and axial elongation",
+            "Apply F = m·a, weight and constant-acceleration motion",
+            "Calculate work, kinetic and potential energy, power and torque",
+            "Calculate linear and volumetric thermal expansion",
+            "Convert force, stress, energy, power, torque, temperature and other units",
+            "Compare material values with the source, table, basis and temperature of each",
         ],
         cannot_do=[
             "Certify structural safety or provide engineering approval",
+            "Decide whether a part or material is suitable for a use",
             "Replace design-grade material data from suppliers or standards",
         ],
         features=[
-            ModuleFeature(name="Curated dataset", description="~15–20 materials, textbook typical values with sources", status="planned"),
-            ModuleFeature(name="Filters", description="Category and numeric range filters", status="planned"),
-            ModuleFeature(name="Side-by-side comparison", description="Table of selected properties with units", status="planned"),
-            ModuleFeature(name="Charts", description="Interactive bar charts and specific stiffness (E/ρ)", status="planned"),
+            ModuleFeature(name="Stress and strain", description="σ = F/A, ε = ΔL/L₀, Hooke's law, axial elongation; four cross-sections", status="implemented"),
+            ModuleFeature(name="Force and motion", description="F = m·a, weight, constant-acceleration kinematics", status="implemented"),
+            ModuleFeature(name="Work, energy, power and torque", description="W = F·d·cos θ, KE, PE, P = W/t, P = F·v, τ = F·r·sin θ, P = τ·ω", status="implemented"),
+            ModuleFeature(name="Thermal expansion", description="ΔL = α·L₀·ΔT, ΔV ≈ 3α·V₀·ΔT, α from measurement", status="implemented"),
+            ModuleFeature(name="Engineering unit converter", description="17 categories including SI and US customary units", status="implemented"),
+            ModuleFeature(name="Material browser and comparison", description="Filter, compare 2–6 materials, bar chart, E/ρ and σy/ρ", status="implemented"),
+            ModuleFeature(name="Verified material dataset", description="Values from public-domain sources such as MIL-HDBK-5J and NIST; awaiting verified data", status="planned"),
         ],
         planned_phase=5,
-        disclaimer="Typical reference values only; not design approval or safety certification.",
+        disclaimer="Educational calculations and sourced reference values only; not a safety assessment, design approval or certification.",
     ),
     ModuleInfo(
         id="health",

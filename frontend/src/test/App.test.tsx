@@ -48,8 +48,8 @@ describe("App", () => {
     mockFetch(true);
     render(<App />);
     const section = await screen.findByRole("region", { name: /choose an analysis domain/i });
-    await userEvent.click(await within(section).findByText("MEDISCAN ENGINEERING"));
-    expect(await screen.findByRole("heading", { level: 1, name: "MEDISCAN ENGINEERING" })).toBeInTheDocument();
+    await userEvent.click(await within(section).findByText("MEDISCAN HEALTH"));
+    expect(await screen.findByRole("heading", { level: 1, name: "MEDISCAN HEALTH" })).toBeInTheDocument();
     expect(screen.getAllByText("Planned").length).toBeGreaterThan(0);
     expect(screen.getByText(/not available yet/i)).toBeInTheDocument();
   });

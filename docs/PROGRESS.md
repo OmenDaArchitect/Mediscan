@@ -126,6 +126,72 @@
 - Number inputs use the browser's number field; decimal separator is a dot.
 - Step text uses compact scientific notation for very small/large numbers (e.g. 8.03859e-05).
 
+## Phase 5 — MEDISCAN ENGINEER (2026-12-15) ✅ calculators · ⏳ material data awaiting verification
+
+### Completed
+- Shared refactor (separate commit, behaviour unchanged): unit machinery and result helpers moved to
+  `app/services/calculators/` (`units.py`, `common.py`); form components to
+  `frontend/src/components/form/fields.tsx`; steps panel to `components/shared/CalculationSteps.tsx`.
+  LAB imports still work (re-exports); LAB unit catalogue verified identical.
+- Backend package `app/services/engineering/`. Every result shows its formula and substituted steps,
+  labels inputs "measured" and outputs "calculated", and carries the limitation "Educational
+  calculation only. It is not a structural safety assessment, design check, certification or
+  engineering approval." No result makes a safety verdict (tested).
+  - Unit converter — 17 categories (force, stress, energy, power, torque, length, area, volume, mass,
+    time, velocity, acceleration, angular velocity, density, temperature, temperature difference,
+    expansion coefficient), SI and US customary units from exact definitions (lbf = lb × g₀, etc.).
+  - Stress and strain — σ = F/A (solid round, rectangle, tube or known area; sign gives
+    tension/compression), ε = ΔL/L₀, Hooke's law (solve for σ, ε or E), axial elongation
+    ΔL = F·L₀/(A·E). Warns when |ε| > 0.5 % (linear-elastic assumption doubtful).
+  - Force and motion — F = m·a (solve for any one), weight W = m·g₀, constant-acceleration motion
+    from (u, a, t), (u, v, a) or (u, v, t).
+  - Work, energy, power, torque — W = F·d·cos θ, KE, PE, P = W/t, P = F·v, τ = F·r·sin θ, P = τ·ω.
+  - Thermal expansion — ΔL = α·L₀·ΔT, ΔV ≈ 3α·V₀·ΔT, α from a measurement; ΔT as a difference
+    or two temperatures (not below 0 K); rejects implausible α (|α| > 10⁻³ /K).
+- Material data infrastructure (decision D1, staged): `app/data/materials/` holds three CSV files —
+  sources, materials, and one row per property value with unit, basis, temperature, source id and
+  table/page — and a README with the rules. `app/repositories/materials_repository.py` refuses the
+  whole catalogue if any value lacks a source, table/page, basis or temperature, uses the wrong
+  unit, or is outside a plausibility range. **The files are shipped empty: no material values have
+  been entered.** Comparison (2–6 materials; values labelled "reference" with per-value source;
+  specific stiffness E/ρ and specific strength σy/ρ labelled "calculated"; warnings for mixed
+  bases/temperatures and missing values) is tested only with fictitious test data in temporary
+  folders.
+- API: `GET /api/engineering/units`, `POST /api/engineering/{unit-conversion|stress-strain|
+  force-motion|work-power-torque|thermal-expansion}`, `GET /api/engineering/materials/status`,
+  `GET /api/engineering/materials` (category/search filters), `POST /api/engineering/materials/compare`.
+  Successful results saved to history; invalid input → 400 and not saved.
+- Frontend: ENGINEER workspace (five calculator tabs + Materials), shared form fields, educational
+  disclaimer, toasts, steps panel (also when reopened from History and in print/JSON reports).
+  Materials tab shows "Awaiting verified data" while the catalogue is empty; with data it offers
+  filters, a 2–6 selection, a side-by-side table (basis, temperature, source and table/page per
+  value) and a plain-SVG bar chart (no chart library).
+- Module catalogue: six ENGINEER features "implemented"; "Verified material dataset" stays "planned".
+
+### Tested (actually run)
+- Backend pytest: 247 passed (43 unit-converter, 51 calculator, 24 material-catalogue, 14
+  engineering API tests, plus all earlier CHEM/LAB tests). Hand-worked examples include 10 kN on
+  Ø10 mm = 127.324 MPa, 250 MPa / 0.00125 = 200 GPa, braking from 100 km/h at 5 m/s² = 5.55556 s
+  and 77.1605 m, 15 N·m at 3000 rpm = 4712.39 W, 1 m with α = 12 × 10⁻⁶/K over 50 K =
+  0.6 mm, 1 ksi = 6.89476 MPa.
+- Frontend Vitest: 37 passed (8 new ENGINEER tests: request bodies, solve-for nulls, two-temperature
+  input, server error highlighting, awaiting-data state, comparison table and chart).
+- `tsc -b` and `vite build` succeed.
+- Browser (Playwright/Chromium, production build + real backend): ENGINEER 23/23 checks passed
+  (all calculators with the values above, invalid input rejected and highlighted, print view, JSON
+  report, history, awaiting-data materials tab, iPhone 13 layout with every control inside the
+  screen, no unexpected console errors). Regression: CHEM 17/17 and LAB 21/21 passed.
+  Screenshots: `docs/screenshots/engineering-*.png`.
+
+### Known issues / notes
+- **No material values are populated.** The public sources (MIL-HDBK-5J, NIST) could not be
+  downloaded from the build environment. To populate, add rows from the cited tables following
+  `backend/app/data/materials/README.md`; the "Verified material dataset" feature should be marked
+  implemented only after that review.
+- The material comparison chart has been tested in jsdom with fictitious data only; it has not been
+  seen in a real browser with real data yet.
+- Per decision D3, calculated stress is not compared with yield strength.
+
 ## Pending
-- Phase 5: ENGINEER. Phase 6: HEALTH.
+- Phase 5 follow-up: populate verified material data (see above). Phase 6: HEALTH.
 - Phases 7–10: integration, polish, QA, documentation.
