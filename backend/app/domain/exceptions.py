@@ -21,3 +21,13 @@ class InputValidationError(MediscanError):
 class NotFoundError(MediscanError):
     status_code = 404
     code = "NOT_FOUND"
+
+
+class PayloadTooLargeError(MediscanError):
+    status_code = 413
+    code = "PAYLOAD_TOO_LARGE"
+
+
+class UnsupportedMediaError(MediscanError):
+    status_code = 415
+    code = "UNSUPPORTED_MEDIA_TYPE"

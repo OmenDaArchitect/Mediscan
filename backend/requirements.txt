@@ -1,7 +1,10 @@
 # MEDISCAN backend runtime dependencies (Python 3.12). Versions pinned for reproducibility.
-# Phase 1 only needs the web framework. Scientific libraries (RDKit, OpenCV, NumPy,
-# pandas, SQLAlchemy, Alembic) are added in the phase that first uses them.
+# Scientific libraries are added in the phase that first uses them.
 fastapi==0.168.1
 uvicorn[standard]==0.57.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
+
+# Phase 2: analysis history database
+SQLAlchemy==2.1.10
+alembic==1.20.1

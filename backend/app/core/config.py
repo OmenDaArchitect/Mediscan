@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     # In development the Vite proxy is used, so CORS is only a fallback.
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     max_upload_mb: int = 10
+    # SQLite file for analysis history. Relative paths are resolved from the backend/ folder.
+    database_url: str = "sqlite:///./mediscan.db"
 
     @property
     def cors_origin_list(self) -> list[str]:

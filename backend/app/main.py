@@ -7,15 +7,17 @@ Interactive API docs:            http://localhost:8000/docs
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import system
+from app.api.routes import history, system
 from app.core.config import APP_VERSION, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.db.session import init_database
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
+    init_database(settings.database_url)  # creates/migrates the SQLite history database
 
     app = FastAPI(
         title="MEDISCAN API",
@@ -30,6 +32,7 @@ def create_app() -> FastAPI:
     )
     register_error_handlers(app)
     app.include_router(system.router)
+    app.include_router(history.router)
     # Module routers (chemistry, laboratory, engineering, health) are added in Phases 3–6.
     return app
 

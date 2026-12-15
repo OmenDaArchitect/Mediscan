@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-client = TestClient(app)
+client = TestClient(app)  # the database is configured in tests/conftest.py
 
 
 def test_status_returns_ok() -> None:
