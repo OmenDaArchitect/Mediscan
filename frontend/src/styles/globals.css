@@ -75,3 +75,12 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Print-friendly reports: white paper, no app chrome, no decorative shadows or animations.
+   Elements marked `print:hidden` (navigation, buttons) are removed; `print:block` ones appear. */
+@media print {
+  @page { margin: 16mm; }
+  body { background: #fff; font-size: 11pt; }
+  .result-report * { animation: none !important; box-shadow: none !important; }
+  .result-report svg { max-width: 100%; }
+}

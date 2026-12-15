@@ -30,7 +30,25 @@
   Can be adopted in Phase 2 if needed.
 - Keyboard-only and screen-reader review not yet done (planned for Phase 8).
 
+## Phase 2 — Shared result format, history, reports, toasts (2026-12-15) ✅
+
+### Completed
+- Backend: shared `ResultEnvelope` (metrics with units and data kind, warnings, assumptions,
+  limitations, provenance), input validation helpers, SQLite history with Alembic migration,
+  history API (list / open / delete one / clear), JSON report download.
+- Frontend: `ResultView` (shared result layout, metrics grouped with units and
+  "calculated / reference / sample" labels, notes, sources, disclaimer), History page
+  (list, open, delete, clear with confirmation), saved-analysis page (`/history/:id`),
+  dashboard "Recent analyses" card, toast notifications for delete/clear outcomes,
+  print-friendly report (app chrome hidden, white page, cards kept unbroken) via "Print report".
+- Module-specific visuals plug into `ResultView` through `features/resultExtras.tsx`.
+
+### Tested (actually run)
+- Backend pytest: 28 passed.
+- Frontend Vitest: 12 passed (ResultView rendering, JSON link only for saved results,
+  dashboard recent analyses + empty state, history list/open/delete/clear/cancel with toasts).
+- `tsc -b` and `vite build` succeed.
+
 ## Pending
-- Phase 2: shared ResultEnvelope, file-upload validation, SQLite + Alembic history, toasts.
 - Phase 3: CHEM (RDKit). Phase 4: LAB. Phase 5: ENGINEER. Phase 6: HEALTH.
 - Phases 7–10: integration, polish, QA, documentation.

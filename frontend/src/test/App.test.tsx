@@ -18,10 +18,15 @@ const MODULES = ["health", "chemistry", "laboratory", "engineering"].map((id, in
 
 const STATUS = { status: "ok", app: "MEDISCAN API", version: "0.1.0", environment: "test", python_version: "3.12.0", server_time: "" };
 
-function mockFetch(ok: boolean) {
+const HISTORY = {
+  items: [{ id: "a1", module: "chemistry", title: "Aspirin", summary: "Passes Lipinski", input_summary: {}, created_at: "2026-12-15T10:00:00+00:00" }],
+  total: 1,
+};
+
+function mockFetch(ok: boolean, history: unknown = { items: [], total: 0 }) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (!ok) throw new TypeError("Failed to fetch");
-    const body = url.endsWith("/modules") ? MODULES : STATUS;
+    const body = url.endsWith("/modules") ? MODULES : url.startsWith("/api/history") ? history : STATUS;
     return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
   }));
 }
@@ -53,6 +58,21 @@ describe("App", () => {
     mockFetch(false);
     render(<App />);
     expect(await screen.findByText(/could not load modules/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /retry/i }).length).toBeGreaterThan(0);
+  });
+
+  it("shows recent analyses on the dashboard with a link to history", async () => {
+    mockFetch(true, HISTORY);
+    render(<App />);
+    const recent = await screen.findByRole("region", { name: /recent analyses/i });
+    expect(await within(recent).findByText("Aspirin")).toBeInTheDocument();
+    expect(within(recent).getByRole("link", { name: /view all \(1\)/i })).toHaveAttribute("href", "/history");
+  });
+
+  it("shows an empty state when there is no history", async () => {
+    mockFetch(true);
+    render(<App />);
+    const recent = await screen.findByRole("region", { name: /recent analyses/i });
+    expect(await within(recent).findByText("No analyses yet")).toBeInTheDocument();
   });
 });
