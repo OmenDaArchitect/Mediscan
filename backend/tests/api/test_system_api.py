@@ -29,15 +29,26 @@ def test_every_module_has_scope_limits_and_disclaimer() -> None:
 
 
 # Modules whose features are implemented AND tested. Add a module here only when it is.
-IMPLEMENTED_MODULES = {"chemistry", "laboratory"}
+IMPLEMENTED_MODULES = {"chemistry", "laboratory", "engineering"}
+# Features of an implemented module that are still planned (e.g. data awaiting verification).
+PLANNED_FEATURES = {("engineering", "Verified material dataset")}
 
 
 def test_only_finished_modules_are_marked_implemented() -> None:
     # Guards against advertising analysis features before they exist and are tested.
     for module in client.get("/api/system/modules").json():
         for feature in module["features"]:
-            expected = "implemented" if module["id"] in IMPLEMENTED_MODULES else "planned"
-            assert feature["status"] == expected, (module["id"], feature["name"])
+            implemented = module["id"] in IMPLEMENTED_MODULES and (module["id"], feature["name"]) not in PLANNED_FEATURES
+            assert feature["status"] == ("implemented" if implemented else "planned"), (module["id"], feature["name"])
+
+
+def test_engineering_material_dataset_is_planned_while_catalogue_is_empty() -> None:
+    from app.repositories.materials_repository import default_catalogue
+
+    engineering = next(m for m in client.get("/api/system/modules").json() if m["id"] == "engineering")
+    dataset = next(f for f in engineering["features"] if f["name"] == "Verified material dataset")
+    if default_catalogue().is_empty:
+        assert dataset["status"] == "planned"
 
 
 def test_unknown_route_returns_shared_error_shape() -> None:
