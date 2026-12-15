@@ -192,6 +192,72 @@
   seen in a real browser with real data yet.
 - Per decision D3, calculated stress is not compared with yield strength.
 
+## Phase 6 — MEDISCAN HEALTH (2026-12-15) ✅
+
+### Completed
+- Shared groundwork (no change for other modules): `app/core/uploads.read_limited_body` reads the
+  raw request body in memory with a hard limit (413 before or while reading, 400 when empty); no
+  multipart parsing, so nothing is spooled to a temporary file. `max_image_megapixels` setting;
+  Pillow and NumPy pinned explicitly; frontend `apiPostBinary` sends a File as the raw body.
+- Backend package `app/services/health/`:
+  - `file_validation` — JPEG/PNG decided from the contents (first bytes + Pillow), never from name,
+    extension or declared type (a mismatch is noted). Size checked from the header before decoding:
+    ≤ 40 megapixels, both sides ≥ 32 px; multi-frame images refused; damaged/truncated files refused.
+    GIF, TIFF, BMP, WebP, DICOM, PDF and SVG get 415 with what the file appears to be.
+  - `image_loading` — decode once in memory; copy for statistics ≤ 2048 px (JPEG reduced-size
+    decoding, box averaging); 16-bit scaled to 0–255; colour → BT.601 luma; transparency reported;
+    EXIF not read.
+  - `image_quality` (NumPy) — mean brightness, RMS contrast, 1st–99th percentile range,
+    near-black/near-white %, sharpness index (Laplacian variance on a copy ≤ 1024 px), histogram
+    entropy, 64-bin histogram.
+  - `analysis` — shared `ResultEnvelope`; file properties labelled "measured", indicators
+    "calculated"; neutral rule-of-thumb notes (ok / check / info) each with its threshold; blank
+    images refused; fixed disclaimer ("not a diagnosis, not clinical-grade, thresholds not
+    validated for medical images").
+- API: `GET /api/health/limits`, `POST /api/health/image-quality` (raw body). Successful analyses
+  saved to history with `input_summary` = format, byte size, width, height only. Invalid uploads
+  (415/413/400) are not saved.
+- Frontend: HEALTH workspace (disclaimer, privacy notice, drag-and-drop/keyboard file chooser with
+  browser pre-check, temporary preview, inline errors, toasts), quality notes (status as text +
+  icon), plain-SVG brightness histogram with a table view, "image not stored" notice; the same
+  extras appear when a result is reopened from History. Preview object URLs are revoked when the
+  file changes, is removed or the workspace is left; previews are hidden in print.
+- Module catalogue: all three HEALTH features "implemented". README updated (status, API, HEALTH
+  privacy and limits).
+
+### Tested (actually run)
+- Backend pytest: 314 passed (67 new: 4 upload-reader, 20 file-validation, 29 image-quality, 14
+  HEALTH API). Hand-worked values: half-black/half-white 100 × 100 image → mean 127.5, contrast
+  127.5, 50 % near black and near white, entropy 1 bit, sharpness 255² × 2 / 98 = 1327.04;
+  0…255 ramp → entropy 8 bits, contrast √((256² − 1)/12), sharpness 0; 16-bit ramp gives the same
+  values; red/blue image → BT.601 luma mean. Validation cases: non-image, GIF/TIFF/BMP/WebP/DICOM/
+  PDF, truncated PNG/JPEG, 48-megapixel "bomb" (tiny file), < 32 px, blank, animated PNG, empty
+  body, > 10 MB. Privacy tests: file name sent in a header is not stored; EXIF camera model and GPS
+  not in any result; a guard fails the test on any Python file write or temporary file during an
+  analysis; a wording scan finds no diagnostic terms.
+- Frontend Vitest: 47 passed (8 new HEALTH tests incl. raw-bytes upload without file name, preview
+  URL revoked on change/remove/unmount, browser pre-check, server errors, History view;
+  2 new apiClient tests). `tsc -b` and `vite build` succeed.
+- Browser (Playwright/Chromium, production build + real backend, synthetic test images only):
+  HEALTH 23/23 checks passed — preview, upload headers, result, print view, JSON report without
+  file name or image data, preview URL revoked on change/remove/leaving the page, dark and blurred
+  notes, renamed GIF and truncated PNG refused, 11 MB refused in the browser, exactly four history
+  entries with no file names/EXIF/GPS, History reopen without preview, iPhone 13 layout. After the
+  run no image file existed on disk and the history database contained no PNG/JPEG signatures or
+  file names. Regression: CHEM 17/17, LAB 21/21, ENGINEER 23/23 passed.
+  Screenshots: `docs/screenshots/health-*.png` (synthetic test pattern).
+
+### Known issues / notes
+- The quality thresholds are general rules of thumb, not validated for any medical image type;
+  dark backgrounds common in some images trigger the near-black note by design of the rule.
+- The no-disk test guards Python-level writes; native libraries (Pillow decoders) are not
+  instrumented, though Pillow decodes from memory here.
+- No rate limiting on the upload endpoint (no module has it); to be reviewed in Phase 9 QA.
+- Not tested: CMYK JPEG, 12-bit JPEG and 16-bit colour PNG. The code converts CMYK to RGB and relies
+  on Pillow for the others (Pillow reduces 16-bit colour PNG to 8-bit; the bit depth is still
+  reported from the PNG header).
+- The browser preview shows the file name on screen only; it is never sent to the server.
+
 ## Pending
-- Phase 5 follow-up: populate verified material data (see above). Phase 6: HEALTH.
+- Phase 5 follow-up: populate verified material data (see Phase 5).
 - Phases 7–10: integration, polish, QA, documentation.
