@@ -8,7 +8,9 @@ A unified scientific and technical analysis platform with Health, Chemistry, Lab
 > laboratory measurements or approve engineering designs, and it does not replace specialist
 > tools such as PubChem, SwissADME, LIMS products or MatWeb.
 
-## Current status: Phase 8 — deployment configuration ready (not deployed yet)
+## Current status: Phase 8 — Successfully deployed on Render
+
+Live website: https://mediscan-dqo1.onrender.com
 
 | Module | What works | Notes |
 |---|---|---|
